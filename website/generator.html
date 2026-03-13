@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Portal | SOC 2 Policy Generator</title>
+    <!-- Use same fonts and styling as main site -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- JSZip for bundling documents in browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Marked.js for converting Markdown policies to standard HTML -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Generator Specific Styles */
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at top right, rgba(14, 165, 233, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .portal-nav {
+            padding: 1.5rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .generator-container {
+            max-width: 800px;
+            margin: 4rem auto;
+            padding: 2.5rem;
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generator-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .generator-header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .generator-header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .form-section {
+            margin-bottom: 2.5rem;
+            padding-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .form-section:last-of-type {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .form-section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-section-title .icon {
+            color: var(--primary-color);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .form-group label {
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+            color: #cbd5e1;
+        }
+
+        .generator-actions {
+            margin-top: 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: width 0.3s ease;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            z-index: 1000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Simplified Nav -->
+    <nav class="portal-nav">
+        <div class="container" style="display: flex; justify-content: center;">
+            <a href="index.html" class="logo">
+                <span class="logo-icon">🛡️</span>
+                <span class="logo-text">SOC2<span class="logo-accent">Ready</span></span>
+                <span
+                    style="font-size: 0.8rem; margin-left: 10px; padding: 2px 8px; background: rgba(14, 165, 233, 0.2); border-radius: 12px; color: var(--primary-color);">Client
+                    Portal</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Generator Form -->
+    <main class="container">
+        <div class="generator-container">
+            <div class="generator-header">
+                <h1 class="gradient-text">Policy Generator Dashboard</h1>
+                <p>Welcome! Please provide your company details below. Our system will immediately generate and compile
+                    your 24 custom SOC 2 readiness documents.</p>
+            </div>
+
+            <form id="generatorForm">
+
+                <!-- Section 1: Company Profile -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                            <polyline points="9 22 9 12 15 12 15 22" />
+                        </svg>
+                        Company Profile
+                    </h3>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="companyName">Legal Company Name <span style="color: #ef4444;">*</span></label>
+                        <input type="text" id="companyName" placeholder="e.g., Acme SaaS, Inc." required>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="cisoName">Head of Security (Name/Title) <span
+                                    style="color: #ef4444;">*</span></label>
+                            <input type="text" id="cisoName" placeholder="e.g., John Doe, CTO" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="effectiveDate">Policy Effective Date <span
+                                    style="color: #ef4444;">*</span></label>
+                            <input type="date" id="effectiveDate" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Technical Infrastructure -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                            <line x1="8" y1="21" x2="16" y2="21" />
+                            <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                        Technical Infrastructure
+                    </h3>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="cloudProvider">Primary Cloud Provider</label>
+                            <select id="cloudProvider">
+                                <option value="AWS">Amazon Web Services (AWS)</option>
+                                <option value="GCP">Google Cloud Platform (GCP)</option>
+                                <option value="Azure">Microsoft Azure</option>
+                                <option value="Other">Other / On-Premise</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="identityProvider">Identity Provider (SSO)</label>
+                            <select id="identityProvider">
+                                <option value="Google Workspace">Google Workspace</option>
+                                <option value="Okta">Okta</option>
+                                <option value="Microsoft Entra">Microsoft Entra (Azure AD)</option>
+                                <option value="Auth0">Auth0</option>
+                                <option value="None">None (Local authentication)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="mdmSolution">Device Management (MDM)</label>
+                            <select id="mdmSolution">
+                                <option value="Jamf">Jamf (Mac)</option>
+                                <option value="Kandji">Kandji (Mac)</option>
+                                <option value="Intune">Microsoft Intune</option>
+                                <option value="Rippling">Rippling</option>
+                                <option value="None">No Central MDM</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="vcsProvider">Version Control System</label>
+                            <select id="vcsProvider">
+                                <option value="GitHub">GitHub</option>
+                                <option value="GitLab">GitLab</option>
+                                <option value="Bitbucket">Bitbucket</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processing & Actions -->
+                <div class="generator-actions">
+                    <div class="status-box" id="statusBox">
+                        <span>Fill out the fields above to generate your package.</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" id="generateBtn">
+                        Generate & Download ZIP
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer" style="margin-top: auto;">
+        <div class="container" style="text-align: center;">
+            <p>&copy; 2026 SOC2Ready. Confidential Client Portal.</p>
+        </div>
+    </footer>
+
+    <script src="generator.js"></script>
+</body>
+
+</html>
